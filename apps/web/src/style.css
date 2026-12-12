@@ -1,0 +1,19 @@
+@import "tailwindcss";
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;color:#ecf3fa;background:#0a1019}
+body{margin:0}main{max-width:1440px;margin:auto;padding:2.5rem 2rem}
+header,.row,.actions{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}
+header{margin-bottom:1.5rem}h1{font-size:clamp(2rem,4vw,3.4rem);font-weight:700;letter-spacing:-.05em}
+h2{font-size:1.15rem;font-weight:650;margin-bottom:.45rem}p,dt,th,.muted{color:#a3b4c5}
+.brand{letter-spacing:.15em;color:#67e7b6;font-weight:700;font-size:.85rem}.good,a{color:#67e7b6}.bad{color:#ff9e98}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(260px,1fr);gap:1rem;margin-bottom:1rem}
+.panel{background:#121b26;border:1px solid #29394b;border-radius:14px;padding:1.1rem;min-width:0}
+main>.panel{margin-bottom:1rem}.cards strong{font-size:1.55rem;display:block;margin-top:.32rem;font-variant-numeric:tabular-nums}
+.plot{height:340px;margin:.75rem 0}.scroll{overflow:auto;max-height:300px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}td,th{padding:.55rem .55rem;border-top:1px solid #29394b}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65rem .85rem;margin:1rem 0}dd{text-align:right;overflow-wrap:anywhere}
+button,input{border:1px solid #40536b;border-radius:8px;background:#1c2a3a;padding:.55rem .8rem;color:inherit}
+button{cursor:pointer}button:hover:not(:disabled),button[aria-pressed=true]{background:#30465a}button:disabled{opacity:.5;cursor:default}.stop{background:#392327;border-color:#794b4f}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #67e7b6;outline-offset:3px}
+.auth{max-width:450px;margin:8vh auto}.notice{padding:.7rem 0}.skeleton{height:110px;background:#121b26;margin:1rem 0;border-radius:14px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:1.25rem 1rem}.plot{height:280px}}
+

@@ -1,0 +1,42 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports: ["127.0.0.1:8766:8766"]
+    environment:
+      ASTRA_DB: /data/paper.sqlite
+      ASTRA_REPORTS: /data/reports
+      ASTRA_PASSWORD: ${ASTRA_PASSWORD:?Set ASTRA_PASSWORD}
+      LIVE_TRADING: "false"
+    volumes: [paper:/data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/health', timeout=2)"]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 384m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  postgres:
+    image: postgres:17.8-bookworm
+    profiles: [data]
+    environment:
+      POSTGRES_DB: astra
+      POSTGRES_USER: astra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U astra -d astra"]
+    mem_limit: 512m
+  redis:
+    image: redis:7.4.8-alpine
+    profiles: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+    mem_limit: 128m
+volumes:
+  paper:
+  postgres:
+

@@ -1,0 +1,15 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py313"
+exclude = ["dashboard", "apps/web"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["astra", "services", "packages"]
+explicit_package_bases = true
+follow_imports = "skip"
+disable_error_code = ["import-untyped"]
+

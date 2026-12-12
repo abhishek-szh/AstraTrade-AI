@@ -1,0 +1,95 @@
+# AstraTrade AI
+
+A local trading workbench for one NSE cash equity per session. The paper account starts with ₹1,000 and reinvests proceeds after costs. It trades whole shares with cash already in its ledger. Live order execution is disabled.
+
+## Authenticated terminal
+
+The current terminal is in `apps/web` and runs with FastAPI on port 8766. Follow [Windows setup](docs/setup.md) to build it, set the terminal password and start paper trading. See the [user guide](docs/user-guide.md) and [phase-by-phase implementation status](docs/implementation-status.md). The remaining commands below also cover the original CLI and legacy dashboard on port 8765.
+
+## Repository layout
+
+```text
+astra/
+  __main__.py           CLI and latency benchmark
+  market.py            Bar validation, CSV input and demo data
+  engine.py            Event coordination and SQLite ledger
+  risk.py              Cash and position limits
+  execution.py         Paper fill service
+  sandbox.py           Official Upstox order probe
+  replay.py            Historical simulation and performance metrics
+  research.py          Offline walk-forward training and evaluation
+  server.py            Loopback dashboard and session controls
+dashboard/             React, Lightweight Charts and npm lockfile
+docs/                  Architecture, broker requirements and licenses
+tests/                 Engine, research and SDK integration tests
+```
+
+## Setup
+
+Use Python 3.13 (tested), Node 22.12+ or 26, and npm. From the project root in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-research.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-sandbox.txt
+npm.cmd --prefix dashboard ci
+npm.cmd --prefix dashboard run build
+```
+
+The engine uses the Python standard library. Install research and sandbox dependencies only for the corresponding commands. Keep the SDK in a virtual environment. Its transitive legacy `uuid` package can shadow the standard library if installed into a directory prepended to `PYTHONPATH`.
+
+## Run
+
+In one terminal, open the [local dashboard](http://127.0.0.1:8765) after running:
+
+```powershell
+.\.venv\Scripts\python.exe -m astra serve
+```
+
+In a second terminal:
+
+```powershell
+.\.venv\Scripts\python.exe -m astra paper --interval 0.15
+.\.venv\Scripts\python.exe -m astra reconcile
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m astra bench
+```
+
+Without a CSV the commands generate deterministic synthetic bars. Use a distinct database for each session or instrument. Replaying the same data into a session is idempotent. The dashboard polls the account and offers an emergency stop and ledger reconciliation. Emergency stop cancels queued paper intent and blocks subsequent fills, while retaining existing holdings and continuing to mark equity. A new session starts with a new database.
+
+## Historical backtest and model evaluation
+
+```csv
+timestamp,instrument,open,close
+2025-07-01T15:30:00+05:30,NSE_EQ|INE669E01016,125.15,126.20
+2025-07-02T15:30:00+05:30,NSE_EQ|INE669E01016,126.25,127.50
+```
+
+Supply closed bars with their close timestamps, chronological order, one instrument, and prices in INR. Use a consistent validated data source. The loader does not normalize exchange holidays, splits or dividends. Use a new database if changing instruments or testing a different dataset.
+
+```powershell
+.\.venv\Scripts\python.exe -m astra backtest --csv candles.csv
+.\.venv\Scripts\python.exe -m astra research --csv candles.csv
+Get-Content candles.csv | .\.venv\Scripts\python.exe -m astra paper --stdin --db imported.sqlite
+```
+
+The CSV stream can come from a separate producer that emits each closed bar as it arrives. The paper engine simulates the prior signal at the next bar's recorded open when it receives that bar. This models bar replay. Real-time execution, spread, volume, liquidity, queue position and partial fills require separate market data and fill modeling. The Upstox SDK is used for the sandbox order probe only.
+
+The default strategy compares 5- and 20-bar means. Research fits logistic regression, compares it with the moving average and cash baselines on the same out-of-sample window, and reports return, drawdown, Brier score, reliability bins, and single-row inference latency. It needs at least 100 bars and both label classes in every training fold. Optional challengers can be installed in the research environment and selected with `--model lightgbm` or `--model xgboost`. Use them after establishing a baseline and keep a final untouched dataset when selecting a model or threshold.
+
+Default costs are a combined 25 bps per side, with a ₹1 minimum fee, plus 10 bps of adverse slippage. These are simulation assumptions. The CLI accepts `--fee-bps`, `--slip-bps` and `--min-fee-paise`. For a custom paper ledger, pass the same settings to the dashboard, stop, and reconciliation commands. Before drawing conclusions, calibrate assumptions for brokerage, exchange and regulatory fees, STT, GST, stamp duty and delivery sell charges, and use conservative sensitivity runs. Outstanding holdings are valued at estimated net liquidation proceeds. Synthetic results demonstrate plumbing and carry no evidence of profitability.
+
+## Upstox sandbox
+
+Create an app and generate a sandbox token using the official [Upstox sandbox instructions](https://upstox.com/developer/api-documentation/sandbox/). Use a sandbox-supported instrument and tick-aligned limit. Pass the credential through the session environment without recording it in source or shell history. For PowerShell 7+:
+
+```powershell
+$env:UPSTOX_SANDBOX_TOKEN = Read-Host -MaskInput 'Upstox sandbox token'
+.\.venv\Scripts\python.exe -m astra sandbox --instrument 'NSE_EQ|INE669E01016' --limit-inr 120.00 --submit
+Remove-Item Env:UPSTOX_SANDBOX_TOKEN
+```
+
+The explicit probe submits a single cash-delivery limit buy, reserves it in a separate SQLite ledger before sending, and records broker order IDs on acknowledgment. Acknowledgment means acceptance of the request. Verify the order outcome in the sandbox. A timeout leaves the ledger reserved and the command blocks further submissions against it. Sandbox order state is separate from the simulated paper account. Automated tests dispatch the real SDK through a mocked transport. Broker round-trip verification requires a valid sandbox credential.
+
+See [architecture and broker requirements](docs/architecture.md) and the [dependency inventory](docs/dependencies.md).
+

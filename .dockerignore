@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/__pycache__
+.venv
+.dashboard*
+**/.dashboard*
+*.sqlite*
+artifacts
+.env
+.git
+
