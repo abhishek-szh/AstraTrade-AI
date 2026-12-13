@@ -1,10 +1,35 @@
 # AstraTrade AI
 
-A local trading workbench for one NSE cash equity per session. The paper account starts with ₹1,000 and reinvests proceeds after costs. It trades whole shares with cash already in its ledger. Live order execution is disabled.
+An event-driven **paper-trading and research workbench for NSE cash equities**. Replay a strategy against a ₹1,000 simulated account, inspect each fill in the dashboard, and compare model signals against deterministic baselines.
 
-## Authenticated terminal
+**Stack** · Python · FastAPI · React · TypeScript · SQLite · Upstox SDK · scikit-learn · LightGBM · XGBoost
 
-The current terminal is in `apps/web` and runs with FastAPI on port 8766. Follow [Windows setup](docs/setup.md) to build it, set the terminal password and start paper trading. See the [user guide](docs/user-guide.md) and [phase-by-phase implementation status](docs/implementation-status.md). The remaining commands below also cover the original CLI and legacy dashboard on port 8765.
+[Run the demo](#run-the-demo) · [Architecture](docs/architecture.md) · [Verification](docs/verification.md) · [Broker integration status](docs/implementation-status.md)
+
+## Run the demo
+
+From the repository root on Windows, in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-api.txt
+npm.cmd --prefix apps/web ci
+npm.cmd --prefix apps/web run build
+.\Start-AstraTrade.cmd
+```
+
+Open [the local terminal](http://127.0.0.1:8766/) and select **Run demo**. The dashboard shows the equity curve, simulated fills, fees, and an audit log. **Replay CSV** starts a separate run from your own candle data. See the [user guide](docs/user-guide.md) and [Upstox setup](docs/setup.md) for other modes.
+
+## Engineering highlights
+
+| Area | Implementation |
+| --- | --- |
+| **Deterministic execution** | Closed-bar decisions fill at the next bar open in replay. Cash, positions, and the fill ledger update in one SQLite transaction. |
+| **Risk controls** | Cash-funded whole shares, configurable exposure and loss limits, duplicate protection, reconciliation, and a persistent emergency stop. |
+| **Broker integration** | Official Upstox OAuth, read-only account calls, NSE search and historical downloads. Sandbox order placement is separately scoped. |
+| **Model evaluation** | Causal features, walk-forward validation, cost assumptions, calibration diagnostics, and comparison against simpler baselines. |
+
+The [recorded local run](docs/test-results.md) passed **33 tests** and served the frontend and FastAPI API together over HTTP. The local replay benchmark processed 500 events at **5.3 ms p95**, including the durable SQLite commit. Broker tests used mocked transport. Real authenticated broker verification is pending, synthetic research results provide no evidence of profitability, and live order execution is disabled.
 
 ## Repository layout
 
@@ -19,12 +44,15 @@ astra/
   replay.py            Historical simulation and performance metrics
   research.py          Offline walk-forward training and evaluation
   server.py            Loopback dashboard and session controls
-dashboard/             React, Lightweight Charts and npm lockfile
+apps/web/              Current React and TypeScript terminal
+services/api/           FastAPI, sessions and Upstox OAuth
+services/market_data/   Read-only Upstox adapters and candle handling
+dashboard/             Legacy loopback dashboard
 docs/                  Architecture, broker requirements and licenses
 tests/                 Engine, research and SDK integration tests
 ```
 
-## Setup
+## Legacy dashboard and CLI setup
 
 Use Python 3.13 (tested), Node 22.12+ or 26, and npm. From the project root in PowerShell:
 
