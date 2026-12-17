@@ -6,6 +6,15 @@ An event-driven **paper-trading and research workbench for NSE cash equities**. 
 
 [Run the demo](#run-the-demo) · [Architecture](docs/architecture.md) · [Verification](docs/verification.md) · [Broker integration status](docs/implementation-status.md)
 
+## Choose a workflow
+
+| Goal | Starting point |
+| --- | --- |
+| Replay a simulated session | [Demo setup](#run-the-demo) |
+| Understand fees, fills and limits | [Risk controls](docs/risk-controls.md) and [API](docs/api.md) |
+| Evaluate results on historical data | [Backtesting](docs/backtesting.md) and [model training](docs/model-training.md) |
+| Reproduce the automated checks | [CI workflow](.github/workflows/ci.yml) |
+
 ## Run the demo
 
 From the repository root on Windows, in PowerShell:
@@ -120,4 +129,3 @@ Remove-Item Env:UPSTOX_SANDBOX_TOKEN
 The explicit probe submits a single cash-delivery limit buy, reserves it in a separate SQLite ledger before sending, and records broker order IDs on acknowledgment. Acknowledgment means acceptance of the request. Verify the order outcome in the sandbox. A timeout leaves the ledger reserved and the command blocks further submissions against it. Sandbox order state is separate from the simulated paper account. Automated tests dispatch the real SDK through a mocked transport. Broker round-trip verification requires a valid sandbox credential.
 
 See [architecture and broker requirements](docs/architecture.md) and the [dependency inventory](docs/dependencies.md).
-
